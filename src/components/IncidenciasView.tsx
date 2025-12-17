@@ -12,10 +12,9 @@ export default function IncidenciasView() {
   const [editingIncidencia, setEditingIncidencia] = useState<Incidencia | null>(null);
   const [formData, setFormData] = useState({
     id_cliente: '',
-    tipo_incidencia: 'falla_servicio' as 'falla_servicio' | 'soporte_tecnico' | 'facturacion' | 'otro',
-    descripcion: '',
-    estado: 'abierta' as 'abierta' | 'en_proceso' | 'resuelta' | 'cerrada',
-    prioridad: 'media' as 'baja' | 'media' | 'alta' | 'critica',
+    tipo_falla: 'Corte Total',
+    estado: 'Abierto' as 'Abierto' | 'En Proceso' | 'Cerrado',
+    prioridad: 'Media' as 'Baja' | 'Media' | 'Alta',
   });
 
   useEffect(() => {
@@ -25,7 +24,7 @@ export default function IncidenciasView() {
   const loadData = async () => {
     try {
       const [incidenciasRes, clientesRes] = await Promise.all([
-        supabase.from('incidencias').select('*').order('created_at', { ascending: false }),
+        supabase.from('incidencias').select('*').order('fecha_reporte', { ascending: false }),
         supabase.from('clientes').select('*'),
       ]);
 
@@ -82,8 +81,7 @@ export default function IncidenciasView() {
     setEditingIncidencia(incidencia);
     setFormData({
       id_cliente: incidencia.id_cliente,
-      tipo_incidencia: incidencia.tipo_incidencia,
-      descripcion: incidencia.descripcion,
+      tipo_falla: incidencia.tipo_falla, 
       estado: incidencia.estado,
       prioridad: incidencia.prioridad,
     });
@@ -93,103 +91,73 @@ export default function IncidenciasView() {
   const resetForm = () => {
     setFormData({
       id_cliente: '',
-      tipo_incidencia: 'falla_servicio',
-      descripcion: '',
-      estado: 'abierta',
-      prioridad: 'media',
+      tipo_falla: 'Corte Total',
+      estado: 'Abierto',
+      prioridad: 'Media',
     });
     setEditingIncidencia(null);
   };
 
   const filteredIncidencias = incidencias.filter((inc) =>
-    inc.descripcion.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    inc.tipo_falla.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (inc.cliente && `${inc.cliente.nombres} ${inc.cliente.apellidos}`.toLowerCase().includes(searchTerm.toLowerCase()))
   );
 
   const getEstadoColor = (estado: string) => {
     switch (estado) {
-      case 'abierta':
-        return 'bg-red-100 text-red-800';
-      case 'en_proceso':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'resuelta':
-        return 'bg-blue-100 text-blue-800';
-      case 'cerrada':
-        return 'bg-green-100 text-green-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+      case 'Abierto': return 'bg-red-100 text-red-800';
+      case 'En Proceso': return 'bg-yellow-100 text-yellow-800';
+      case 'Cerrado': return 'bg-green-100 text-green-800';
+      default: return 'bg-gray-100 text-gray-800';
     }
   };
 
   const getPrioridadColor = (prioridad: string) => {
     switch (prioridad) {
-      case 'baja':
-        return 'bg-gray-100 text-gray-800';
-      case 'media':
-        return 'bg-blue-100 text-blue-800';
-      case 'alta':
-        return 'bg-orange-100 text-orange-800';
-      case 'critica':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+      case 'Baja': return 'bg-gray-100 text-gray-800';
+      case 'Media': return 'bg-blue-100 text-blue-800';
+      case 'Alta': return 'bg-orange-100 text-orange-800';
+      default: return 'bg-gray-100 text-gray-800';
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
+  if (loading) return <div className="p-8">Cargando incidencias...</div>;
 
   return (
     <div>
       <div className="mb-6 flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Gestión de Incidencias</h1>
-          <p className="text-gray-600 mt-1">Registro y seguimiento de problemas reportados</p>
+          <p className="text-gray-600 mt-1">Reportes de fallas (Tesis)</p>
         </div>
         <button
-          onClick={() => {
-            resetForm();
-            setShowModal(true);
-          }}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-colors"
+          onClick={() => { resetForm(); setShowModal(true); }}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700"
         >
-          <Plus className="w-5 h-5" />
-          Nueva Incidencia
+          <Plus className="w-5 h-5" /> Nueva Incidencia
         </button>
       </div>
 
-      <div className="mb-6">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-          <input
-            type="text"
-            placeholder="Buscar por descripción o cliente..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-        </div>
+      <div className="mb-6 relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+        <input
+          type="text"
+          placeholder="Buscar por tipo de falla o cliente..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg"
+        />
       </div>
 
       <div className="grid gap-4">
         {filteredIncidencias.map((incidencia) => (
-          <div
-            key={incidencia.id}
-            className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
-          >
+          <div key={incidencia.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="flex items-center gap-3 mb-3">
                   <AlertCircle className="w-5 h-5 text-red-500" />
                   <h3 className="text-lg font-semibold text-gray-900">
-                    {incidencia.cliente
-                      ? `${incidencia.cliente.nombres} ${incidencia.cliente.apellidos}`
-                      : 'Cliente no encontrado'}
+                    {incidencia.cliente ? `${incidencia.cliente.nombres} ${incidencia.cliente.apellidos}` : 'Cliente Desconocido'}
                   </h3>
                   <span className={`px-2 py-1 text-xs font-semibold rounded-full ${getPrioridadColor(incidencia.prioridad)}`}>
                     {incidencia.prioridad}
@@ -198,23 +166,16 @@ export default function IncidenciasView() {
                     {incidencia.estado}
                   </span>
                 </div>
-                <p className="text-gray-600 mb-2">{incidencia.descripcion}</p>
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                  <span>Tipo: {incidencia.tipo_incidencia.replace('_', ' ')}</span>
-                  <span>Fecha: {new Date(incidencia.fecha).toLocaleDateString()}</span>
+                <p className="text-gray-800 font-medium mb-2">Falla: {incidencia.tipo_falla}</p>
+                <div className="text-sm text-gray-500">
+                  <span>Reportado: {new Date(incidencia.fecha_reporte).toLocaleString()}</span>
                 </div>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={() => openEditModal(incidencia)}
-                  className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                >
+                <button onClick={() => openEditModal(incidencia)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg">
                   <Edit2 className="w-4 h-4" />
                 </button>
-                <button
-                  onClick={() => handleDelete(incidencia.id)}
-                  className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                >
+                <button onClick={() => handleDelete(incidencia.id)} className="p-2 text-red-600 hover:bg-red-50 rounded-lg">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -225,116 +186,65 @@ export default function IncidenciasView() {
 
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold text-gray-900">
-                  {editingIncidencia ? 'Editar Incidencia' : 'Nueva Incidencia'}
-                </h2>
-                <button
-                  onClick={() => {
-                    setShowModal(false);
-                    resetForm();
-                  }}
-                  className="text-gray-400 hover:text-gray-600"
+          <div className="bg-white rounded-xl max-w-lg w-full p-6">
+            <h2 className="text-2xl font-bold mb-6">{editingIncidencia ? 'Editar' : 'Nueva'} Incidencia</h2>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Cliente</label>
+                <select
+                  required
+                  value={formData.id_cliente}
+                  onChange={(e) => setFormData({ ...formData, id_cliente: e.target.value })}
+                  className="w-full p-2 border rounded-lg"
                 >
-                  <X className="w-6 h-6" />
-                </button>
+                  <option value="">Seleccionar...</option>
+                  {clientes.map(c => (
+                    <option key={c.id} value={c.id}>{c.nombres} {c.apellidos} - {c.dni}</option>
+                  ))}
+                </select>
               </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Tipo de Falla</label>
+                <input 
+                  type="text" 
+                  required
+                  value={formData.tipo_falla}
+                  onChange={(e) => setFormData({ ...formData, tipo_falla: e.target.value })}
+                  className="w-full p-2 border rounded-lg"
+                  placeholder="Ej: Corte Total, Lentitud, Router"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Cliente</label>
+                  <label className="block text-sm font-medium mb-1">Prioridad</label>
                   <select
-                    required
-                    value={formData.id_cliente}
-                    onChange={(e) => setFormData({ ...formData, id_cliente: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    value={formData.prioridad}
+                    onChange={(e) => setFormData({ ...formData, prioridad: e.target.value as any })}
+                    className="w-full p-2 border rounded-lg"
                   >
-                    <option value="">Seleccionar cliente</option>
-                    {clientes.map((cliente) => (
-                      <option key={cliente.id} value={cliente.id}>
-                        {cliente.nombres} {cliente.apellidos} - {cliente.dni}
-                      </option>
-                    ))}
+                    <option value="Baja">Baja</option>
+                    <option value="Media">Media</option>
+                    <option value="Alta">Alta</option>
                   </select>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Tipo de Incidencia</label>
-                    <select
-                      value={formData.tipo_incidencia}
-                      onChange={(e) => setFormData({ ...formData, tipo_incidencia: e.target.value as any })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="falla_servicio">Falla de Servicio</option>
-                      <option value="soporte_tecnico">Soporte Técnico</option>
-                      <option value="facturacion">Facturación</option>
-                      <option value="otro">Otro</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Estado</label>
-                    <select
-                      value={formData.estado}
-                      onChange={(e) => setFormData({ ...formData, estado: e.target.value as any })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="abierta">Abierta</option>
-                      <option value="en_proceso">En Proceso</option>
-                      <option value="resuelta">Resuelta</option>
-                      <option value="cerrada">Cerrada</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Prioridad</label>
-                    <select
-                      value={formData.prioridad}
-                      onChange={(e) => setFormData({ ...formData, prioridad: e.target.value as any })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="baja">Baja</option>
-                      <option value="media">Media</option>
-                      <option value="alta">Alta</option>
-                      <option value="critica">Crítica</option>
-                    </select>
-                  </div>
-                </div>
-
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
-                  <textarea
-                    required
-                    value={formData.descripcion}
-                    onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
-                    rows={4}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-
-                <div className="flex gap-3 justify-end pt-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowModal(false);
-                      resetForm();
-                    }}
-                    className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                  <label className="block text-sm font-medium mb-1">Estado</label>
+                  <select
+                    value={formData.estado}
+                    onChange={(e) => setFormData({ ...formData, estado: e.target.value as any })}
+                    className="w-full p-2 border rounded-lg"
                   >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                  >
-                    {editingIncidencia ? 'Actualizar' : 'Crear'}
-                  </button>
+                    <option value="Abierto">Abierto</option>
+                    <option value="En Proceso">En Proceso</option>
+                    <option value="Cerrado">Cerrado</option>
+                  </select>
                 </div>
-              </form>
-            </div>
+              </div>
+              <div className="flex gap-3 justify-end pt-4">
+                <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 border rounded-lg">Cancelar</button>
+                <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg">Guardar</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
